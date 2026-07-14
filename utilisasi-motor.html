@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Utilisasi Motor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #12151A; }
+  body { font-family: 'Inter', sans-serif; color: #EDEFF3; padding: 16px 12px 40px; }
+  input, select, button { font-family: inherit; }
+  .container { max-width: 480px; margin: 0 auto; }
+  .icon { width: 14px; height: 14px; flex-shrink: 0; }
+  .icon svg { width: 100%; height: 100%; }
+
+  /* ---- Header ---- */
+  .header { background:#1B1F26; border:1px solid #2C323D; border-radius:16px; padding:14px; margin-bottom:14px; }
+  .header-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .brand { display:flex; align-items:center; gap:6px; }
+  .brand span { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; letter-spacing:1px; }
+  .brand .icon { width:20px; height:20px; color:#9FD356; }
+  .date-time { text-align:right; }
+  .date-row, .time-row { display:flex; align-items:center; gap:5px; justify-content:flex-end; }
+  .date-row { color:#8890A0; font-size:11px; }
+  .time-row { margin-top:2px; }
+  .time-row span:last-child { font-family:'JetBrains Mono',monospace; font-size:13px; color:#9FD356; font-weight:500; }
+  .date-row .icon, .time-row .icon { color:#8890A0; }
+
+  .saldo-row { display:flex; gap:8px; margin-top:14px; }
+  .saldo-card { flex:1; background:#12151A; border:1px solid; border-radius:12px; padding:10px 10px 8px; }
+  .saldo-label { display:flex; align-items:center; gap:5px; font-size:11px; color:#8890A0; margin-bottom:6px; }
+  .saldo-input { width:100%; background:transparent; border:none; border-bottom:1px solid #2C323D; color:#EDEFF3; font-family:'JetBrains Mono',monospace; font-size:13px; padding:2px 0; outline:none; }
+  .saldo-rp { display:block; font-size:10px; color:#8890A0; margin-top:4px; }
+
+  .bbm-card { background:#12151A; border:1px solid #2C323D; border-radius:12px; padding:10px; margin-top:10px; }
+  .bbm-label { display:flex; align-items:center; gap:6px; font-size:12px; color:#F4A93E; margin-bottom:8px; }
+  .bbm-row { display:flex; gap:8px; }
+  .bbm-select, .bbm-input { flex:1; background:#1B1F26; border:1px solid #2C323D; border-radius:8px; color:#EDEFF3; font-size:11px; padding:8px 6px; outline:none; }
+  .bbm-select { flex:1.3; }
+  .bbm-input { font-family:'JetBrains Mono',monospace; font-size:12px; }
+  .bbm-result { margin-top:8px; font-size:12px; color:#8890A0; }
+
+  /* ---- GPS ---- */
+  .gps-card { background:#1B1F26; border:1px solid #2C323D; border-radius:16px; padding:14px; display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .gps-left { display:flex; align-items:center; gap:12px; }
+  .gps-btn { width:42px; height:42px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; background:#232832; color:#8890A0; }
+  .gps-btn.on { background:#9FD356; color:#12151A; animation: pulse 1.8s ease-out infinite; }
+  .gps-btn .icon { width:18px; height:18px; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(159,211,86,0.45);} 50% { box-shadow:0 0 0 8px rgba(159,211,86,0);} }
+  @media (prefers-reduced-motion: reduce) { .gps-btn.on { animation:none; } }
+  .gps-title { font-size:13px; font-weight:600; }
+  .gps-sub { font-size:11px; color:#8890A0; margin-top:2px; }
+  .gps-right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .gps-km { display:flex; align-items:center; gap:5px; font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:500; }
+  .gps-km .icon { color:#9FD356; }
+  .gps-km-input { width:64px; background:#12151A; border:1px solid #2C323D; border-radius:6px; color:#EDEFF3; font-family:'JetBrains Mono',monospace; font-size:13px; padding:3px 6px; outline:none; text-align:right; }
+  .reset-btn { display:flex; align-items:center; gap:4px; background:#232832; border:1px solid #2C323D; border-radius:8px; color:#8890A0; font-size:11px; padding:5px 9px; cursor:pointer; }
+  .gps-error { font-size:11px; color:#F2604A; margin-bottom:8px; padding:0 4px; }
+  .gps-note { font-size:10.5px; color:#8890A0; margin-bottom:14px; padding:0 4px; line-height:1.4; }
+
+  /* ---- Gauge ---- */
+  .gauge-card { background:#1B1F26; border:1px solid #2C323D; border-radius:16px; padding:14px; display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+  .gauge-wrap { position:relative; width:130px; height:130px; flex-shrink:0; }
+  .gauge-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+  .gauge-num { font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; line-height:1; }
+  .gauge-denom { font-size:12px; color:#8890A0; }
+  .gauge-info-title { font-size:13px; font-weight:600; }
+  .gauge-info-pct { font-size:11px; color:#8890A0; margin-top:3px; margin-bottom:10px; }
+  .target-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .target-row .icon { color:#8890A0; }
+  .target-text { font-size:12px; }
+  .target-edit-btn, .target-save-btn { border:none; border-radius:6px; padding:4px; cursor:pointer; display:flex; }
+  .target-edit-btn { background:#232832; color:#8890A0; }
+  .target-save-btn { background:#9FD356; color:#12151A; }
+  .target-edit-btn .icon, .target-save-btn .icon { width:12px; height:12px; }
+  .target-input { width:50px; background:#12151A; border:1px solid #2C323D; border-radius:6px; color:#EDEFF3; font-size:12px; padding:3px 6px; }
+
+  /* ---- Buttons / list ---- */
+  .add-order-btn { width:100%; background:#9FD356; color:#12151A; border:none; border-radius:12px; padding:12px 0; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; margin-bottom:18px; }
+  .add-order-btn .icon { width:16px; height:16px; }
+  .list-header-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .list-header { font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700; color:#8890A0; letter-spacing:0.5px; }
+  .export-btn { display:flex; align-items:center; gap:5px; background:#232832; border:1px solid #2C323D; border-radius:8px; color:#9FD356; font-size:11px; font-weight:600; padding:6px 10px; cursor:pointer; }
+  .export-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .export-btn .icon { width:13px; height:13px; }
+  .empty-state { text-align:center; color:#8890A0; font-size:12px; padding:30px 0; border:1px dashed #2C323D; border-radius:12px; }
+
+  .order-card { background:#1B1F26; border:1px solid #2C323D; border-radius:14px; padding:12px; margin-bottom:10px; }
+  .order-top-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+  .order-ap-badge { font-size:10px; font-weight:600; padding:3px 8px; border-radius:20px; }
+  .order-time { font-size:10px; color:#8890A0; font-family:'JetBrains Mono',monospace; margin-left:auto; }
+  .delete-btn { background:none; border:none; color:#F2604A; cursor:pointer; display:flex; padding:0; }
+  .delete-btn .icon { width:13px; height:13px; }
+  .order-jenis { font-size:13px; font-weight:600; margin-bottom:10px; }
+  .order-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .field-box { background:#12151A; border-radius:8px; padding:6px 8px; }
+  .field-label { font-size:9.5px; color:#8890A0; margin-bottom:2px; }
+  .field-value { font-size:12px; font-family:'JetBrains Mono',monospace; }
+
+  .totals-bar { display:flex; justify-content:space-between; background:#1B1F26; border:1px solid #2C323D; border-radius:12px; padding:12px; margin-top:12px; }
+  .total-item { text-align:center; flex:1; }
+  .total-label { font-size:9.5px; color:#8890A0; margin-bottom:3px; }
+  .total-value { font-size:12px; font-family:'JetBrains Mono',monospace; font-weight:500; }
+
+  /* ---- Modal ---- */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  .modal-overlay.open { display:flex; }
+  .modal { width:100%; max-width:480px; background:#1B1F26; border-top-left-radius:20px; border-top-right-radius:20px; padding:16px 16px 24px; max-height:90vh; overflow-y:auto; }
+  .modal-header { display:flex; justify-content:space-between; align-items:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; margin-bottom:14px; }
+  .modal-close { background:#232832; border:none; border-radius:8px; color:#8890A0; padding:6px; cursor:pointer; display:flex; }
+  .modal-close .icon { width:18px; height:18px; }
+  .form-label { display:block; font-size:11px; color:#8890A0; margin-bottom:6px; margin-top:12px; }
+  .form-select, .form-input { width:100%; background:#12151A; border:1px solid #2C323D; border-radius:10px; color:#EDEFF3; font-size:13px; padding:10px; outline:none; }
+  .form-input { font-family:'JetBrains Mono',monospace; }
+  .segment-row { display:flex; gap:8px; }
+  .segment-btn { flex:1; border:none; border-radius:10px; padding:10px 0; font-size:12px; font-weight:600; cursor:pointer; background:#232832; color:#8890A0; }
+  .segment-btn.active-maxim { background:#F4A93E; color:#12151A; }
+  .segment-btn.active-indrive { background:#4FA0E8; color:#12151A; }
+  .segment-btn.active-green { background:#9FD356; color:#12151A; }
+  .form-note { font-size:11px; color:#8890A0; margin-top:14px; }
+  .submit-btn { width:100%; background:#9FD356; color:#12151A; border:none; border-radius:12px; padding:13px 0; font-size:13px; font-weight:700; margin-top:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="brand"><span id="icon-bike"></span><span>UTILISASI MOTOR</span></div>
+      <div class="date-time">
+        <div class="date-row"><span id="icon-calendar"></span><span id="dateText"></span></div>
+        <div class="time-row"><span id="icon-clock"></span><span id="timeText"></span></div>
+      </div>
+    </div>
+
+    <div class="saldo-row" id="saldoRow"></div>
+
+    <div class="bbm-card">
+      <div class="bbm-label"><span id="icon-fuel"></span><span>Isi BBM</span></div>
+      <div class="bbm-row">
+        <select id="bbmJenis" class="bbm-select">
+          <option value="pertalite">Pertalite (Rp 10.000/L)</option>
+          <option value="pertamax">Pertamax (Rp 16.250/L)</option>
+        </select>
+        <input id="bbmNominal" class="bbm-input" placeholder="Nominal Rp" inputmode="numeric" />
+      </div>
+      <div class="bbm-result">≈ <b id="bbmLiter">0.00</b> Liter</div>
+    </div>
+  </div>
+
+  <!-- GPS -->
+  <div class="gps-card">
+    <div class="gps-left">
+      <button id="gpsBtn" class="gps-btn"><span id="icon-power" class="icon"></span></button>
+      <div>
+        <div class="gps-title">Pelacakan Jarak GPS</div>
+        <div class="gps-sub" id="gpsSub">Nonaktif</div>
+      </div>
+    </div>
+    <div class="gps-right">
+      <div class="gps-km">
+        <span id="icon-mappin" class="icon"></span>
+        <input id="kmInput" class="gps-km-input" placeholder="0.00" inputmode="decimal" />
+        <span>km</span>
+      </div>
+      <button id="resetBtn" class="reset-btn"><span id="icon-rotate" class="icon"></span>Simpan &amp; Reset</button>
+    </div>
+  </div>
+  <div class="gps-error" id="gpsError" style="display:none;"></div>
+  <div class="gps-note">Tekan tombol power untuk mengaktifkan GPS otomatis (browser akan minta izin lokasi). Kalau tidak tersedia, ketik jarak manual di kolom km lalu tekan "Simpan & Reset".</div>
+
+  <!-- Gauge -->
+  <div class="gauge-card">
+    <div class="gauge-wrap">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <circle cx="65" cy="65" r="56" fill="none" stroke="#232832" stroke-width="12"/>
+        <circle id="gaugeArc" cx="65" cy="65" r="56" fill="none" stroke="#9FD356" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"
+          transform="rotate(-90 65 65)"/>
+      </svg>
+      <div class="gauge-center">
+        <div class="gauge-num" id="gaugeNum">0</div>
+        <div class="gauge-denom" id="gaugeDenom">/ 20</div>
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div class="gauge-info-title">Total Order Hari Ini</div>
+      <div class="gauge-info-pct" id="gaugePct">0% dari target</div>
+      <div class="target-row" id="targetRow"></div>
+    </div>
+  </div>
+
+  <!-- Add order -->
+  <button class="add-order-btn" id="openFormBtn"><span id="icon-plus" class="icon"></span>Input Order Baru</button>
+
+  <!-- List -->
+  <div class="list-header-row">
+    <div class="list-header" id="listHeader">Draft Order (0)</div>
+    <button class="export-btn" id="exportBtn" disabled><span id="icon-download" class="icon"></span>Export Excel</button>
+  </div>
+  <div id="ordersWrap"></div>
+  <div class="totals-bar" id="totalsBar" style="display:none;"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Input Order Baru</span>
+      <button class="modal-close" id="modalCloseBtn"><span id="icon-x" class="icon"></span></button>
+    </div>
+
+    <label class="form-label">Aplikator</label>
+    <div class="segment-row" id="aplikatorSeg"></div>
+
+    <label class="form-label">Jenis Order</label>
+    <select id="jenisOrderSelect" class="form-select"></select>
+
+    <label class="form-label">Biaya Aplikasi (Rp)</label>
+    <input id="fBiayaAplikasi" class="form-input" inputmode="numeric" placeholder="cth. 15000" />
+
+    <label class="form-label">Biaya Aktual (Rp)</label>
+    <input id="fBiayaAktual" class="form-input" inputmode="numeric" placeholder="cth. 13000" />
+
+    <label class="form-label">Potongan Aplikasi (%)</label>
+    <input id="fPotongan" type="number" class="form-input" value="10" />
+
+    <label class="form-label">Jenis Pembayaran</label>
+    <div class="segment-row" id="pembayaranSeg"></div>
+
+    <div class="form-note" id="waktuNote"></div>
+
+    <button class="submit-btn" id="submitOrderBtn">Simpan Order</button>
+  </div>
+</div>
+
+<script>
+/* ---------------- Icons (simplified, lucide-style) ---------------- */
+const ICONS = {
+  bike: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1 1v6"/><path d="m19 17-2.5-9L11 12l-3-3"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="15" y2="22"/><line x1="4" y1="9" x2="14" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  rotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/></svg>',
+  power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>',
+  mappin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+};
+document.querySelectorAll('[id^="icon-"]').forEach(el => {
+  const name = el.id.replace('icon-', '');
+  if (ICONS[name]) el.innerHTML = ICONS[name];
+});
+function iconHtml(name) { return '<span class="icon">' + ICONS[name] + '</span>'; }
+
+/* ---------------- Config ---------------- */
+const APLIKATOR_OPTIONS = ['maxim_bike', 'indriver_bike'];
+const JENIS_ORDER_MAP = {
+  maxim_bike: ['Bike Sangat Hemat', 'Bike Express', 'Bike', 'Bike Delivery Express'],
+  indriver_bike: ['Bike'],
+};
+const APLIKATOR_LABEL = { maxim_bike: 'Maxim Bike', indriver_bike: 'InDrive Bike' };
+const APLIKATOR_COLOR = { maxim_bike: '#F4A93E', indriver_bike: '#4FA0E8' };
+const BBM_HARGA = { pertalite: 10000, pertamax: 16250 };
+const STORE_KEY = 'mu-motor-state-v1';
+
+const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+const uid = () => Math.random().toString(36).slice(2, 10);
+function haversineKm(a, b) {
+  const R = 6371;
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const lat1 = a.lat * Math.PI / 180, lat2 = b.lat * Math.PI / 180;
+  const h = Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1-h));
+}
+
+/* ---------------- State ---------------- */
+let state = { orders: [], target: 20, saldo: { maxim_bike: 0, indriver_bike: 0 } };
+try {
+  const saved = localStorage.getItem(STORE_KEY);
+  if (saved) state = Object.assign(state, JSON.parse(saved));
+} catch (e) {}
+
+let editingTarget = false;
+let gpsActive = false;
+let gpsWatchId = null;
+let lastPos = null;
+let currentKm = 0;
+let form = { aplikator: 'maxim_bike', jenisOrder: JENIS_ORDER_MAP.maxim_bike[0], pembayaran: 'Cash' };
+
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+/* ---------------- Clock ---------------- */
+function tickClock() {
+  const now = new Date();
+  document.getElementById('dateText').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  document.getElementById('timeText').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* ---------------- Saldo ---------------- */
+function renderSaldo() {
+  const wrap = document.getElementById('saldoRow');
+  wrap.innerHTML = '';
+  APLIKATOR_OPTIONS.forEach(ap => {
+    const card = document.createElement('div');
+    card.className = 'saldo-card';
+    card.style.borderColor = APLIKATOR_COLOR[ap] + '55';
+    card.innerHTML = `
+      <div class="saldo-label" style="color:${APLIKATOR_COLOR[ap]}">${iconHtml('wallet')}<span style="color:#8890A0">${APLIKATOR_LABEL[ap]}</span></div>
+      <input class="saldo-input" data-ap="${ap}" value="${state.saldo[ap] || ''}" inputmode="numeric" />
+      <span class="saldo-rp">${rupiah(state.saldo[ap])}</span>`;
+    wrap.appendChild(card);
+  });
+  wrap.querySelectorAll('.saldo-input').forEach(inp => {
+    inp.addEventListener('input', (e) => {
+      const v = e.target.value.replace(/[^0-9]/g, '');
+      state.saldo[e.target.dataset.ap] = v;
+      persist();
+      e.target.nextElementSibling.textContent = rupiah(v);
+    });
+  });
+}
+
+/* ---------------- BBM ---------------- */
+function renderBbm() {
+  const jenis = document.getElementById('bbmJenis').value;
+  const nominal = document.getElementById('bbmNominal').value;
+  const liter = nominal && BBM_HARGA[jenis] ? Number(nominal) / BBM_HARGA[jenis] : 0;
+  document.getElementById('bbmLiter').textContent = liter.toFixed(2);
+}
+document.getElementById('bbmJenis').addEventListener('change', renderBbm);
+document.getElementById('bbmNominal').addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/[^0-9]/g, '');
+  renderBbm();
+});
+
+/* ---------------- GPS ---------------- */
+const gpsBtn = document.getElementById('gpsBtn');
+const gpsSub = document.getElementById('gpsSub');
+const gpsErrorEl = document.getElementById('gpsError');
+const kmInput = document.getElementById('kmInput');
+
+function updateKmInput() {
+  kmInput.value = currentKm === 0 ? '' : currentKm.toFixed(2);
+}
+
+function startGps() {
+  if (!navigator.geolocation) {
+    showGpsError('Perangkat ini tidak mendukung GPS.');
+    return;
+  }
+  gpsErrorEl.style.display = 'none';
+  lastPos = null;
+  gpsWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const cur = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (lastPos) {
+        const d = haversineKm(lastPos, cur);
+        if (d > 0.005 && d < 2) {
+          currentKm += d;
+          updateKmInput();
+        }
+      }
+      lastPos = cur;
+    },
+    (err) => {
+      showGpsError('GPS tidak dapat diakses (' + err.message + '). Gunakan input jarak manual di bawah.');
+      setGpsActive(false);
+    },
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+  );
+}
+function stopGps() {
+  if (gpsWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+}
+function showGpsError(msg) {
+  gpsErrorEl.textContent = msg;
+  gpsErrorEl.style.display = 'block';
+}
+function setGpsActive(v) {
+  gpsActive = v;
+  gpsBtn.classList.toggle('on', gpsActive);
+  gpsSub.textContent = gpsActive ? 'Aktif — merekam jarak' : 'Nonaktif';
+  if (gpsActive) startGps(); else stopGps();
+}
+gpsBtn.addEventListener('click', () => setGpsActive(!gpsActive));
+kmInput.addEventListener('input', (e) => {
+  const v = e.target.value.replace(/[^0-9.]/g, '');
+  currentKm = v === '' ? 0 : Number(v);
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (state.orders.length > 0) {
+    state.orders[0].jarakTempuh = Number((state.orders[0].jarakTempuh + currentKm).toFixed(2));
+    persist();
+    renderOrders();
+  }
+  currentKm = 0;
+  lastPos = null;
+  updateKmInput();
+});
+
+/* ---------------- Gauge ---------------- */
+const GAUGE_CIRC = 2 * Math.PI * 56;
+function renderGauge() {
+  const total = state.orders.length;
+  const pct = state.target > 0 ? Math.min(100, Math.round((total / state.target) * 100)) : 0;
+  const color = pct >= 100 ? '#9FD356' : pct >= 50 ? '#F4A93E' : '#F2604A';
+  const arc = document.getElementById('gaugeArc');
+  arc.setAttribute('stroke-dasharray', GAUGE_CIRC.toFixed(2));
+  arc.setAttribute('stroke-dashoffset', (GAUGE_CIRC * (1 - pct / 100)).toFixed(2));
+  arc.setAttribute('stroke', color);
+  document.getElementById('gaugeNum').textContent = total;
+  document.getElementById('gaugeDenom').textContent = '/ ' + state.target;
+  document.getElementById('gaugePct').textContent = pct + '% dari target';
+  renderTargetRow();
+}
+function renderTargetRow() {
+  const row = document.getElementById('targetRow');
+  row.innerHTML = '';
+  row.appendChild(document.createRange().createContextualFragment(iconHtml('target')));
+  if (editingTarget) {
+    row.insertAdjacentHTML('beforeend', `<input id="targetInputEl" type="number" class="target-input" value="${state.target}" />`);
+    row.insertAdjacentHTML('beforeend', `<button id="targetSaveBtn" class="target-save-btn">${iconHtml('check')}</button>`);
+    document.getElementById('targetSaveBtn').addEventListener('click', () => {
+      const v = Number(document.getElementById('targetInputEl').value) || 0;
+      state.target = v;
+      editingTarget = false;
+      persist();
+      renderGauge();
+    });
+  } else {
+    row.insertAdjacentHTML('beforeend', `<span class="target-text">Target: ${state.target} order</span>`);
+    row.insertAdjacentHTML('beforeend', `<button id="targetEditBtn" class="target-edit-btn">${iconHtml('pencil')}</button>`);
+    document.getElementById('targetEditBtn').addEventListener('click', () => {
+      editingTarget = true;
+      renderTargetRow();
+    });
+  }
+}
+
+/* ---------------- Orders list ---------------- */
+function renderOrders() {
+  const wrap = document.getElementById('ordersWrap');
+  const total = state.orders.length;
+  document.getElementById('listHeader').textContent = 'Draft Order (' + total + ')';
+  document.getElementById('exportBtn').disabled = total === 0;
+  wrap.innerHTML = '';
+
+  if (total === 0) {
+    wrap.innerHTML = '<div class="empty-state">Belum ada order yang diinput.</div>';
+    document.getElementById('totalsBar').style.display = 'none';
+    renderGauge();
+    return;
+  }
+
+  let totalsAktual = 0, totalsSelisih = 0, totalsKm = 0;
+
+  state.orders.forEach(o => {
+    const setelahPotongan = o.biayaAplikasi - (o.biayaAplikasi * o.potongan) / 100;
+    const selisih = o.biayaAktual - o.biayaAplikasi;
+    totalsAktual += o.biayaAktual;
+    totalsSelisih += selisih;
+    totalsKm += o.jarakTempuh;
+    const waktu = new Date(o.waktuOrder).toLocaleTimeString('id-ID', { hour12: false });
+
+    const card = document.createElement('div');
+    card.className = 'order-card';
+    card.innerHTML = `
+      <div class="order-top-row">
+        <div class="order-ap-badge" style="color:${APLIKATOR_COLOR[o.aplikator]};background:${APLIKATOR_COLOR[o.aplikator]}1A">${APLIKATOR_LABEL[o.aplikator]}</div>
+        <span class="order-time">${waktu}</span>
+        <button class="delete-btn" data-id="${o.id}">${iconHtml('trash')}</button>
+      </div>
+      <div class="order-jenis">${o.jenisOrder}</div>
+      <div class="order-grid">
+        <div class="field-box"><div class="field-label">Biaya Aplikasi</div><div class="field-value">${rupiah(o.biayaAplikasi)}</div></div>
+        <div class="field-box"><div class="field-label">Biaya Aktual</div><div class="field-value">${rupiah(o.biayaAktual)}</div></div>
+        <div class="field-box"><div class="field-label">Setelah Potongan (${o.potongan}%)</div><div class="field-value">${rupiah(setelahPotongan)}</div></div>
+        <div class="field-box"><div class="field-label">Selisih Biaya</div><div class="field-value" style="color:${selisih>=0?'#9FD356':'#F2604A'}">${rupiah(selisih)}</div></div>
+        <div class="field-box"><div class="field-label">Jarak Tempuh</div><div class="field-value">${o.jarakTempuh.toFixed(2)} km</div></div>
+        <div class="field-box"><div class="field-label">Pembayaran</div><div class="field-value">${o.jenisPembayaran}</div></div>
+      </div>`;
+    wrap.appendChild(card);
+  });
+
+  wrap.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.orders = state.orders.filter(o => o.id !== btn.dataset.id);
+      persist();
+      renderOrders();
+    });
+  });
+
+  const totalsBar = document.getElementById('totalsBar');
+  totalsBar.style.display = 'flex';
+  totalsBar.innerHTML = `
+    <div class="total-item"><div class="total-label">Total Aktual</div><div class="total-value">${rupiah(totalsAktual)}</div></div>
+    <div class="total-item"><div class="total-label">Total Selisih</div><div class="total-value" style="color:${totalsSelisih>=0?'#9FD356':'#F2604A'}">${rupiah(totalsSelisih)}</div></div>
+    <div class="total-item"><div class="total-label">Total Km</div><div class="total-value">${totalsKm.toFixed(2)} km</div></div>`;
+
+  renderGauge();
+}
+
+/* ---------------- Modal / form ---------------- */
+const modalOverlay = document.getElementById('modalOverlay');
+function renderAplikatorSeg() {
+  const seg = document.getElementById('aplikatorSeg');
+  seg.innerHTML = '';
+  APLIKATOR_OPTIONS.forEach(ap => {
+    const btn = document.createElement('button');
+    btn.className = 'segment-btn' + (form.aplikator === ap ? (ap === 'maxim_bike' ? ' active-maxim' : ' active-indrive') : '');
+    btn.textContent = APLIKATOR_LABEL[ap];
+    btn.addEventListener('click', () => {
+      form.aplikator = ap;
+      form.jenisOrder = JENIS_ORDER_MAP[ap][0];
+      renderAplikatorSeg();
+      renderJenisOrderSelect();
+    });
+    seg.appendChild(btn);
+  });
+}
+function renderJenisOrderSelect() {
+  const sel = document.getElementById('jenisOrderSelect');
+  sel.innerHTML = '';
+  JENIS_ORDER_MAP[form.aplikator].forEach(j => {
+    const opt = document.createElement('option');
+    opt.value = j; opt.textContent = j;
+    sel.appendChild(opt);
+  });
+  sel.value = form.jenisOrder;
+}
+document.getElementById('jenisOrderSelect').addEventListener('change', (e) => { form.jenisOrder = e.target.value; });
+
+function renderPembayaranSeg() {
+  const seg = document.getElementById('pembayaranSeg');
+  seg.innerHTML = '';
+  ['Cash', 'Non-Tunai'].forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'segment-btn' + (form.pembayaran === p ? ' active-green' : '');
+    btn.textContent = p;
+    btn.addEventListener('click', () => { form.pembayaran = p; renderPembayaranSeg(); });
+    seg.appendChild(btn);
+  });
+}
+
+function openModal() {
+  form = { aplikator: 'maxim_bike', jenisOrder: JENIS_ORDER_MAP.maxim_bike[0], pembayaran: 'Cash' };
+  renderAplikatorSeg();
+  renderJenisOrderSelect();
+  renderPembayaranSeg();
+  document.getElementById('fBiayaAplikasi').value = '';
+  document.getElementById('fBiayaAktual').value = '';
+  document.getElementById('fPotongan').value = 10;
+  document.getElementById('waktuNote').textContent = 'Waktu order akan tercatat otomatis: ' + new Date().toLocaleTimeString('id-ID', { hour12: false });
+  modalOverlay.classList.add('open');
+}
+function closeModal() { modalOverlay.classList.remove('open'); }
+
+document.getElementById('openFormBtn').addEventListener('click', openModal);
+document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+['fBiayaAplikasi', 'fBiayaAktual'].forEach(id => {
+  document.getElementById(id).addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+  });
+});
+
+document.getElementById('submitOrderBtn').addEventListener('click', () => {
+  const biayaAplikasi = Number(document.getElementById('fBiayaAplikasi').value);
+  const biayaAktual = Number(document.getElementById('fBiayaAktual').value);
+  const potongan = Number(document.getElementById('fPotongan').value) || 0;
+  if (!biayaAplikasi || !biayaAktual) return;
+  state.orders.unshift({
+    id: uid(),
+    aplikator: form.aplikator,
+    jenisOrder: form.jenisOrder,
+    biayaAplikasi, biayaAktual, potongan,
+    jenisPembayaran: form.pembayaran,
+    jarakTempuh: 0,
+    waktuOrder: new Date().toISOString(),
+  });
+  persist();
+  renderOrders();
+  closeModal();
+});
+
+/* ---------------- Export Excel ---------------- */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const orderRows = state.orders.map(o => {
+    const setelahPotongan = o.biayaAplikasi - (o.biayaAplikasi * o.potongan) / 100;
+    const selisih = o.biayaAktual - o.biayaAplikasi;
+    const dt = new Date(o.waktuOrder);
+    return {
+      Tanggal: dt.toLocaleDateString('id-ID'),
+      Jam: dt.toLocaleTimeString('id-ID', { hour12: false }),
+      Aplikator: APLIKATOR_LABEL[o.aplikator],
+      'Jenis Order': o.jenisOrder,
+      'Biaya Aplikasi (Rp)': o.biayaAplikasi,
+      'Biaya Aktual (Rp)': o.biayaAktual,
+      'Potongan (%)': o.potongan,
+      'Biaya Setelah Potongan (Rp)': Math.round(setelahPotongan),
+      'Selisih Biaya (Rp)': selisih,
+      'Jarak Tempuh (km)': Number(o.jarakTempuh.toFixed(2)),
+      'Jenis Pembayaran': o.jenisPembayaran,
+    };
+  });
+  const total = state.orders.length;
+  const pct = state.target > 0 ? Math.min(100, Math.round((total / state.target) * 100)) : 0;
+  const totalsAktual = state.orders.reduce((a,o)=>a+o.biayaAktual,0);
+  const totalsSelisih = state.orders.reduce((a,o)=>a+(o.biayaAktual-o.biayaAplikasi),0);
+  const totalsKm = state.orders.reduce((a,o)=>a+o.jarakTempuh,0);
+  const ringkasanRows = [
+    { Keterangan: 'Tanggal Export', Nilai: new Date().toLocaleString('id-ID') },
+    { Keterangan: 'Total Order', Nilai: total },
+    { Keterangan: 'Target Order', Nilai: state.target },
+    { Keterangan: 'Pencapaian (%)', Nilai: pct },
+    { Keterangan: 'Total Biaya Aktual (Rp)', Nilai: totalsAktual },
+    { Keterangan: 'Total Selisih Biaya (Rp)', Nilai: totalsSelisih },
+    { Keterangan: 'Total Jarak Tempuh (km)', Nilai: Number(totalsKm.toFixed(2)) },
+    { Keterangan: 'Saldo Maxim Bike (Rp)', Nilai: Number(state.saldo.maxim_bike) || 0 },
+    { Keterangan: 'Saldo InDrive Bike (Rp)', Nilai: Number(state.saldo.indriver_bike) || 0 },
+  ];
+  const wb = XLSX.utils.book_new();
+  const wsRingkasan = XLSX.utils.json_to_sheet(ringkasanRows);
+  const wsOrder = XLSX.utils.json_to_sheet(orderRows);
+  XLSX.utils.book_append_sheet(wb, wsRingkasan, 'Ringkasan');
+  XLSX.utils.book_append_sheet(wb, wsOrder, 'Draft Order');
+  XLSX.writeFile(wb, 'utilisasi-motor-' + new Date().toISOString().slice(0,10) + '.xlsx');
+});
+
+/* ---------------- Init ---------------- */
+renderSaldo();
+renderBbm();
+renderOrders();
+</script>
+</body>
+</html>
